@@ -1,0 +1,33 @@
+# Python & uv
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.python-version.bak
+*.egg-info/
+dist/
+build/
+
+# Testing & linters
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Data artifacts (raw HTMLs and generated JSON chunks are reproducible)
+data/raw/*.html
+data/processed/*.json
+
+# Vector DB local persistence
+qdrant_storage/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
