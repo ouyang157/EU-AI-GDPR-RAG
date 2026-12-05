@@ -42,5 +42,28 @@ Template for each entry:
   - *Random `uuid4()` point IDs:* Rejected because re-ingestion appends stale duplicate points instead of overwriting them, polluting retrieval and skewing Recall@K.
 - **Trade-offs / Consequences:** Slightly stricter ingestion setup and requires mapping string `chunk_id`s to deterministic UUIDv5 (or integer IDs) when writing to Qdrant, in exchange for clean, idempotent pipelines.
 
+## ADR-004: EUR-Lex Layout Table Extraction, Footnote Stripping & Chapter Breadcrumbs
+- **Date:** 2026-12-05
+- **Status:** Accepted
+- **Context:** EUR-Lex XHTML represents numbered lists and definitions inside `art_*` using two-column `<table>` elements (55 articles in EU AI Act, 45 in GDPR), embeds inline footnote superscripts (`span.oj-note-tag` inside `<a>` tags, e.g. `(57)` in `art_78`, `(19)` in `gdpr art_4`) while footnote bodies live outside `div#art_*`, and nests sections inside chapters (`cpt_III > cpt_III.sct_1`).
+- **Decision:** Extract direct child blocks of `div.eli-subdivision[id^="art_"]` using `get_text(" ", strip=True)` (space separator) + `normalize_legal_text()`, decompose inline `.oj-note-tag` anchor wrappers before extraction, preserve `Chapter > Section` breadcrumbs in `chapter_title`, and strip the stray trailing backtick in official AI Act `art_1`.
+- **Alternatives Considered:**
+  - *`get_text()` without separator:* Rejected because adjacent `<td>` cells concatenate (`"(1)‘AI system’"`), breaking word boundaries for BM25 and tokenizers.
+  - *Keeping superscript footnote tags:* Rejected because orphan numeric markers like `(57)` without footnote body text pollute sentences and look like list markers.
+- **Trade-offs / Consequences:** Loses inline cross-references to Official Journal footnote numbers in v1 (acceptable since footnote texts are out-of-scope OJ citations), in exchange for clean, word-boundary-safe paragraphs ready for structural chunking.
+
+## ADR-005: CI-Safe Testing Strategy with Synthetic Fixtures & Local Corpus Checks
+- **Date:** 2026-12-05
+- **Status:** Accepted
+- **Context:** Raw EUR-Lex HTML files (`data/raw/*.html`) are excluded from Git (ADR-001), so CI runners (e.g. GitHub Actions) clone the repo without local corpus files. Relying only on real-corpus tests would either fail in CI (`FileNotFoundError`) or skip everything silently (`SKIPPED` without testing parser logic).
+- **Decision:** Pair fast, deterministic unit tests using `pytest` `tmp_path` synthetic HTML fixtures (replicating real edge cases like layout `<table>`, `.oj-note-tag`, `\xa0`, nested sections, and stray backticks) with full-corpus integration tests guarded by `@pytest.mark.skipif` when `data/raw/*.html` is absent.
+- **Alternatives Considered:**
+  - *Only real-corpus tests without `skipif`:* Rejected because CI fails whenever `data/raw/` is missing.
+  - *Only `skipif` tests without synthetic fixtures:* Rejected because CI passes green while testing zero parser lines.
+  - *Committing raw HTMLs to Git solely for tests:* Rejected to keep Git history lightweight and separated from reproducible external data.
+- **Trade-offs / Consequences:** Requires keeping synthetic fixtures aligned with any newly discovered EUR-Lex DOM quirks, in exchange for millisecond CI feedback and full local corpus verification.
+
+
+
 
 
