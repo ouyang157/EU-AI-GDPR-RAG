@@ -22,3 +22,25 @@ Template for each entry:
 - **Alternatives Considered:** LangChain/LlamaIndex (rejected: hides chunking, hybrid fusion, and prompt logic behind opaque wrappers); standard `html.parser` (rejected: slower on multi-MB legal HTML); Spanish corpus (rejected: English aligns better with technical interviews and standard LLM benchmarks).
 - **Trade-offs / Consequences:** More explicit plumbing code to write and maintain ourselves, and contributors must fetch/build local data rather than pulling pre-chunked files from Git.
 
+## ADR-002: Structural Article-First Scope & Hierarchical Sub-Chunking Strategy
+- **Date:** 2026-12-05
+- **Status:** Accepted
+- **Context:** DOM inspection of EUR-Lex HTMLs showed both regulations share the ELI structure (`div.eli-subdivision[id^="art_"]` under `cpt_*` chapters): EU AI Act has 113 articles (`min=223`, `median=1,925`, `p95=6,527`, `max=17,101` chars in `art_3` Definitions) plus 180 recitals and 13 annexes; GDPR has 99 articles (`min=223`, `median=1,404`, `p95=5,084`, `max=8,653` chars in `art_4` Definitions) plus 173 recitals and 0 annexes.
+- **Decision:** In v1, ingest binding **Articles only** (212 articles total) and use **structural chunking with paragraph-level sub-chunking**: keep standard articles intact as a single chunk, and split oversized articles (e.g. `art_3`, `art_4`) along numbered paragraphs/definitions while injecting parent metadata (`Regulation | Chapter | Article`) into each sub-chunk. Defer recitals (`rct_*`) and annexes (`anx_*`) to v2.
+- **Alternatives Considered:**
+  - *Fixed-size token chunking (e.g. 500 tokens + overlap):* Rejected because it splits legal conditions/exceptions from their governing rule and strips article attribution.
+  - *Whole-article mega-chunks without length cap:* Rejected because oversized articles like `art_3` (17,101 chars) risk silent truncation by embedding model context limits, suffer from semantic dilution (averaging dozens of distinct definitions into one blurry vector), and bloat LLM prompts.
+- **Trade-offs / Consequences:** Preserves legal coherence, exact citation metadata, and high embedding precision; requires a dedicated DOM-aware parser and defers interpretive context from recitals/annexes until v2.
+
+## ADR-003: Typed Ingestion Contracts & Deterministic Chunk IDs
+- **Date:** 2026-12-05
+- **Status:** Accepted
+- **Context:** Without strict schemas and deterministic identifiers, re-running ingestion after parser or chunking fixes causes silent duplicate vectors in Qdrant, corrupts Top-K diversity, and lets unnormalized EUR-Lex whitespace (`\xa0`) leak into BM25 tokenization and embeddings.
+- **Decision:** Define Pydantic v2 contracts in `src/ingestion/models.py` separating `ParsedArticle` (faithful DOM output) from `ArticleChunk` (atomic retrieval unit), enforce fail-fast validation with whitespace normalization (`normalize_legal_text`), auto-sync `char_count`, and use deterministic `chunk_id`s (e.g. `eu_ai_act:art_5`, `eu_ai_act:art_3:p_1`) for idempotent Qdrant upserts.
+- **Alternatives Considered:**
+  - *Plain Python dicts:* Rejected because missing/dirty fields fail late at indexing or prompt-time instead of ingestion-time.
+  - *Random `uuid4()` point IDs:* Rejected because re-ingestion appends stale duplicate points instead of overwriting them, polluting retrieval and skewing Recall@K.
+- **Trade-offs / Consequences:** Slightly stricter ingestion setup and requires mapping string `chunk_id`s to deterministic UUIDv5 (or integer IDs) when writing to Qdrant, in exchange for clean, idempotent pipelines.
+
+
+
