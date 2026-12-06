@@ -63,6 +63,18 @@ Template for each entry:
   - *Committing raw HTMLs to Git solely for tests:* Rejected to keep Git history lightweight and separated from reproducible external data.
 - **Trade-offs / Consequences:** Requires keeping synthetic fixtures aligned with any newly discovered EUR-Lex DOM quirks, in exchange for millisecond CI feedback and full local corpus verification.
 
+## ADR-006: 3-Level Hierarchical Chunking & Context Header Injection
+- **Date:** 2026-12-06
+- **Status:** Accepted
+- **Context:** Clean parsed paragraphs showed a bimodal length distribution: median paragraph length is ~311–329 chars (~70 tokens), while giant single paragraphs reach 4,704 chars (`ai_act art_5[0]`) and 5,753 chars (`gdpr art_70[0]`). Furthermore, embedding models and BM25 only score chunk `text`, ignoring Qdrant payload metadata.
+- **Decision:** Implement a 3-level chunker (`max_chars=2000` body budget) in `src/ingestion/chunker.py`: (1) keep articles `<= 2000` chars intact; (2) split oversized single paragraphs along lettered sub-points `(a)`, `(b)`... while preserving their introductory clause; (3) greedily pack consecutive blocks up to `max_chars`. Inject a contextual header `[Regulation | Chapter > Section | Article N - Title]` at the top of every chunk's `text` (**Context Injection**).
+  - *Measured corpus output:* EU AI Act `113 articles -> 221 chunks` (`min=328`, `median=1,708`, `max=2,232` chars); GDPR `99 articles -> 161 chunks` (`min=293`, `median=1,519`, `max=2,221` chars); **382 chunks total**.
+- **Alternatives Considered:**
+  - *1 paragraph = 1 chunk without packing/splitting:* Rejected because ~300-char micro-chunks fragment legal context in Top-K while 4,700+ char paragraphs blur embeddings and risk token truncation.
+  - *Storing hierarchy only in Qdrant payload metadata:* Rejected because embeddings and BM25 cannot see payload fields during similarity/lexical scoring, hurting recall on queries mentioning the regulation, chapter, or article title.
+- **Trade-offs / Consequences:** Adds ~100–160 chars of repeated header overhead per chunk, in exchange for bounded chunk sizes, preserved legal clauses, and stronger hybrid retrieval recall.
+
+
 
 
 
