@@ -98,6 +98,17 @@ Template for each entry:
   - *Combined `if a and b` filter branching:* Rejected because passing only one filter silently skipped filtering; independent condition accumulation scales cleanly as new filters are added.
 - **Trade-offs / Consequences:** Minor UUIDv5 hashing step on upsert, in exchange for idempotent re-indexing, accurate semantic ranking, and bug-free composable metadata filtering.
 
+## ADR-009: Alphanumeric Legal BM25 & Reciprocal Rank Fusion (RRF, k=60)
+- **Date:** 2026-12-06
+- **Status:** Accepted
+- **Context:** Dense semantic search (Qdrant cosine similarity in `[0, 1]`) captures conceptual intent but can miss exact legal identifiers (`Article 5`, `2024/1689`, `social scoring`), whereas BM25 (`rank-bm25`) excels at exact lexical matching but emits unbounded scores (e.g. `4.2`, `28.0`). Naively adding raw scores lets BM25 drown out dense scores, and min-max score normalization is brittle across varying query distributions.
+- **Decision:** Pair an alphanumeric legal tokenizer (`[a-z0-9]+`, preserving article/regulation numbers) in `BM25Retriever` with **Reciprocal Rank Fusion (RRF)** in `src/retrieval/hybrid.py` using $\text{RRF}(d) = \sum_r \frac{1}{k + \text{rank}_r(d)}$ (`k=60`, over-fetching `top_k * 3` candidates per leg) and expose `mode="hybrid" | "dense" | "bm25"` for controlled ablation in `eval/`.
+- **Alternatives Considered:**
+  - *Raw score sum (`cosine + bm25`):* Rejected due to incompatible scales letting BM25 dominate dense similarity.
+  - *Weighted min-max score normalization (`alpha * dense + (1 - alpha) * bm25`):* Rejected because query-dependent BM25 outliers distort normalized scores and require fragile hyperparameter tuning.
+- **Trade-offs / Consequences:** RRF discards score-magnitude gaps between rank #1 and rank #2, in exchange for scale-invariant, parameter-free consensus boosting across dense and lexical retrievers.
+
+
 
 
 
