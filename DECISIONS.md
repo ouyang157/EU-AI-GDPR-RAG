@@ -74,6 +74,21 @@ Template for each entry:
   - *Storing hierarchy only in Qdrant payload metadata:* Rejected because embeddings and BM25 cannot see payload fields during similarity/lexical scoring, hurting recall on queries mentioning the regulation, chapter, or article title.
 - **Trade-offs / Consequences:** Adds ~100–160 chars of repeated header overhead per chunk, in exchange for bounded chunk sizes, preserved legal clauses, and stronger hybrid retrieval recall.
 
+## ADR-007: Local ONNX Embeddings (FastEmbed), Dual-Mode Qdrant & BM25 Retrieval Stack
+- **Date:** 2026-12-06
+- **Status:** Accepted
+- **Context:** Phase 2 requires dense vector search, lexical search (BM25), and a vector database that mirrors production architecture while remaining zero-cost, privacy-friendly (EU legal/GDPR domain), and fast to test in CI.
+- **Decision:**
+  - *Embeddings:* Use `fastembed` with `BAAI/bge-small-en-v1.5` (384-dim ONNX Runtime on CPU).
+  - *Vector DB:* Provide a container `compose.yml` for Qdrant (compatible with Podman/Docker, exposing HTTP/Dashboard on `6333` and gRPC on `6334`), while supporting local disk persistence (`qdrant_storage/`) as fallback and `:memory:` in unit tests.
+  - *Lexical Search:* Use `rank-bm25` in pure Python so hybrid Reciprocal Rank Fusion (RRF) stays 100% transparent and inspectable.
+- **Alternatives Considered:**
+  - *Cloud embedding APIs (Gemini/OpenAI):* Rejected for default indexing to avoid API costs/rate limits during repeated `eval/` runs and to keep legal text local.
+  - *PyTorch `sentence-transformers`:* Rejected due to heavy multi-GB dependencies when ONNX via `fastembed` runs faster on CPU for 382 chunks.
+  - *Container-only Qdrant without local/in-memory fallback:* Rejected because CI and quick local unit tests should run without requiring a running container daemon.
+- **Trade-offs / Consequences:** First local run downloads ~130 MB ONNX model weights (cached locally) and `BAAI/bge-small-en-v1.5` is English-focused (aligned with ADR-001), in exchange for zero-cost, reproducible, privacy-preserving retrieval.
+
+
 
 
 
