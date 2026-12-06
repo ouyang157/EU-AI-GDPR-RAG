@@ -88,6 +88,17 @@ Template for each entry:
   - *Container-only Qdrant without local/in-memory fallback:* Rejected because CI and quick local unit tests should run without requiring a running container daemon.
 - **Trade-offs / Consequences:** First local run downloads ~130 MB ONNX model weights (cached locally) and `BAAI/bge-small-en-v1.5` is English-focused (aligned with ADR-001), in exchange for zero-cost, reproducible, privacy-preserving retrieval.
 
+## ADR-008: Deterministic UUIDv5 Point IDs, Cosine Similarity & Composable Payload Filters
+- **Date:** 2026-12-06
+- **Status:** Accepted
+- **Context:** Qdrant only accepts unsigned integers or UUIDs as point IDs, requires a distance metric for vector indexing, and legal queries frequently target a specific regulation or article number.
+- **Decision:** Map deterministic string `chunk_id`s to UUIDv5 (`uuid.uuid5(uuid.NAMESPACE_URL, chunk_id)`), configure collections with `Distance.COSINE`, use Qdrant 1.20+'s `query_points()` API, and build filters via a composable `conditions: list[FieldCondition]` list supporting optional `regulation` and `article_number` independently or together.
+- **Alternatives Considered:**
+  - *Euclidean distance (`Distance.EUCLID`):* Rejected because cosine measures vector angle (semantic direction) independently of magnitude and aligns with normalized BGE embeddings.
+  - *Combined `if a and b` filter branching:* Rejected because passing only one filter silently skipped filtering; independent condition accumulation scales cleanly as new filters are added.
+- **Trade-offs / Consequences:** Minor UUIDv5 hashing step on upsert, in exchange for idempotent re-indexing, accurate semantic ranking, and bug-free composable metadata filtering.
+
+
 
 
 
