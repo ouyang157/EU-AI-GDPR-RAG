@@ -137,3 +137,44 @@ def test_rag_pipeline_flags_hallucinated_citations_deterministically() -> None:
     rag_res = pipeline.answer("Is social scoring prohibited?")
 
     assert rag_res.invalid_citations == ["eu_ai_act:art_999"]
+
+
+class _FlakyModelsAPI:
+    def __init__(self, response_text: str, fail_times: int = 2) -> None:
+        self._response_text = response_text
+        self._fail_times = fail_times
+        self.attempts = 0
+
+    def generate_content(self, *, model: str, contents: str, config: Any) -> SimpleNamespace:
+        self.attempts += 1
+        if self.attempts <= self._fail_times:
+            raise RuntimeError("503 UNAVAILABLE: high demand")
+        return SimpleNamespace(text=self._response_text, parsed=None)
+
+
+class _FlakyGenAIClient:
+    def __init__(self, response_text: str, fail_times: int = 2) -> None:
+        self.models = _FlakyModelsAPI(response_text, fail_times=fail_times)
+
+
+def test_gemini_generator_retries_transient_503_errors() -> None:
+    expected = CitedAnswer(
+        answer="Social scoring is prohibited under Article 5.",
+        citations=[
+            Citation(chunk_id="eu_ai_act:art_5:p_1", quote="Social scoring shall be prohibited.")
+        ],
+        has_sufficient_evidence=True,
+    )
+    flaky_client = _FlakyGenAIClient(expected.model_dump_json(), fail_times=2)
+    generator = GeminiGenerator(
+        model="gemini-test",
+        client=flaky_client,
+        max_retries=3,
+        retry_base_delay=0.0,
+    )
+    results = [_sample_result("eu_ai_act:art_5:p_1", "Social scoring shall be prohibited.")]
+
+    actual = generator.generate("Is social scoring banned?", results)
+
+    assert actual == expected
+    assert flaky_client.models.attempts == 3

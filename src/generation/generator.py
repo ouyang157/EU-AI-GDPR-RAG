@@ -42,6 +42,14 @@ class RAGResponse(BaseModel):
     latency_ms: float
 
 
+def _is_transient_api_error(exc: Exception) -> bool:
+    """Detect temporary upstream API errors (503 high demand / 429 rate limit)."""
+    if getattr(exc, "code", None) in {429, 503}:
+        return True
+    msg = str(exc).upper()
+    return any(token in msg for token in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED"))
+
+
 class GeminiGenerator:
     """Generates schema-enforced CitedAnswer responses using the google-genai SDK."""
 
@@ -50,8 +58,12 @@ class GeminiGenerator:
         api_key: str | None = None,
         model: str | None = None,
         client: Any | None = None,
+        max_retries: int = 3,
+        retry_base_delay: float = 2.0,
     ) -> None:
         self.model = model or os.getenv("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
+        self.max_retries = max_retries
+        self.retry_base_delay = retry_base_delay
         if client is not None:
             self._client = client
             return
@@ -64,16 +76,28 @@ class GeminiGenerator:
     def generate(self, query: str, results: list[SearchResult]) -> CitedAnswer:
         """Call Gemini with SYSTEM_PROMPT and Structured Output constrained to CitedAnswer."""
         user_prompt = build_user_prompt(query, results)
-        response = self._client.models.generate_content(
-            model=self.model,
-            contents=user_prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT,
-                temperature=0.0,
-                response_mime_type="application/json",
-                response_schema=CitedAnswer,
-            ),
+        config = types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT,
+            temperature=0.0,
+            response_mime_type="application/json",
+            response_schema=CitedAnswer,
         )
+
+        response: Any = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                response = self._client.models.generate_content(
+                    model=self.model,
+                    contents=user_prompt,
+                    config=config,
+                )
+                break
+            except Exception as exc:
+                if _is_transient_api_error(exc) and attempt < self.max_retries:
+                    time.sleep(self.retry_base_delay * (2**attempt))
+                    continue
+                raise
+
         parsed = getattr(response, "parsed", None)
         if isinstance(parsed, CitedAnswer):
             return parsed

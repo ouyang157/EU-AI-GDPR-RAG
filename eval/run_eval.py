@@ -123,6 +123,11 @@ def evaluate_generation(
 
         res = pipeline.answer(case.query, top_k=top_k, mode=mode)
         latencies.append(res.latency_ms)
+        print(
+            f"  [{idx + 1}/{len(cases)}] {case.id} | "
+            f"sufficient={res.answer.has_sufficient_evidence} | "
+            f"invalid_cites={len(res.invalid_citations)} | {res.latency_ms}ms"
+        )
 
         if res.invalid_citations:
             hallucinated_cases.append(case.id)
