@@ -1,4 +1,4 @@
-# EU AI-RGPD RAG
+# EU AI-GDPR RAG
 
 Zero-framework Retrieval-Augmented Generation (RAG) system built from scratch in **Python 3.12+** over two binding European Union regulations:
 - **EU AI Act** — Regulation (EU) 2024/1689 (`113` articles → `221` chunks)
