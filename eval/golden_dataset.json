@@ -1,0 +1,128 @@
+[
+  {
+    "id": "ai_01",
+    "query": "Is social scoring prohibited under the EU AI Act?",
+    "category": "eu_ai_act",
+    "expected_articles": ["eu_ai_act:art_5"],
+    "expect_abstention": false
+  },
+  {
+    "id": "ai_02",
+    "query": "What is the legal definition of a deployer in the EU AI Act?",
+    "category": "eu_ai_act",
+    "expected_articles": ["eu_ai_act:art_3"],
+    "expect_abstention": false
+  },
+  {
+    "id": "ai_03",
+    "query": "What obligations do companies have regarding AI literacy for their staff?",
+    "category": "eu_ai_act",
+    "expected_articles": ["eu_ai_act:art_4"],
+    "expect_abstention": false
+  },
+  {
+    "id": "ai_04",
+    "query": "How are high-risk AI systems classified under the AI Act?",
+    "category": "eu_ai_act",
+    "expected_articles": ["eu_ai_act:art_6"],
+    "expect_abstention": false
+  },
+  {
+    "id": "ai_05",
+    "query": "What human oversight measures are required for high-risk AI systems?",
+    "category": "eu_ai_act",
+    "expected_articles": ["eu_ai_act:art_14"],
+    "expect_abstention": false
+  },
+  {
+    "id": "ai_06",
+    "query": "What transparency obligations apply under Article 50 of the EU AI Act for deepfakes or synthetic content?",
+    "category": "eu_ai_act",
+    "expected_articles": ["eu_ai_act:art_50"],
+    "expect_abstention": false
+  },
+  {
+    "id": "ai_07",
+    "query": "What obligations apply to providers of general-purpose AI models?",
+    "category": "eu_ai_act",
+    "expected_articles": ["eu_ai_act:art_53"],
+    "expect_abstention": false
+  },
+  {
+    "id": "ai_08",
+    "query": "What penalties and administrative fines are laid down in Article 99 of the EU AI Act?",
+    "category": "eu_ai_act",
+    "expected_articles": ["eu_ai_act:art_99"],
+    "expect_abstention": false
+  },
+  {
+    "id": "gdpr_01",
+    "query": "Can I ask a company to delete my personal information?",
+    "category": "gdpr",
+    "expected_articles": ["gdpr:art_17"],
+    "expect_abstention": false
+  },
+  {
+    "id": "gdpr_02",
+    "query": "How many hours does a controller have to notify the supervisory authority of a personal data breach?",
+    "category": "gdpr",
+    "expected_articles": ["gdpr:art_33"],
+    "expect_abstention": false
+  },
+  {
+    "id": "gdpr_03",
+    "query": "What are the rules for processing special categories of personal data such as health or biometric data?",
+    "category": "gdpr",
+    "expected_articles": ["gdpr:art_9"],
+    "expect_abstention": false
+  },
+  {
+    "id": "gdpr_04",
+    "query": "What rights do individuals have regarding solely automated decision-making and profiling?",
+    "category": "gdpr",
+    "expected_articles": ["gdpr:art_22"],
+    "expect_abstention": false
+  },
+  {
+    "id": "gdpr_05",
+    "query": "When is a data protection impact assessment required under the GDPR?",
+    "category": "gdpr",
+    "expected_articles": ["gdpr:art_35"],
+    "expect_abstention": false
+  },
+  {
+    "id": "gdpr_06",
+    "query": "What general conditions govern administrative fines under Article 83 of the GDPR?",
+    "category": "gdpr",
+    "expected_articles": ["gdpr:art_83"],
+    "expect_abstention": false
+  },
+  {
+    "id": "cross_01",
+    "query": "Compare the administrative fines and penalties for non-compliance under the EU AI Act and the GDPR.",
+    "category": "cross_regulation",
+    "expected_articles": ["eu_ai_act:art_99", "gdpr:art_83"],
+    "expect_abstention": false
+  },
+  {
+    "id": "cross_02",
+    "query": "How do the EU AI Act and GDPR define biometric data or personal data in their definitions articles?",
+    "category": "cross_regulation",
+    "expected_articles": ["eu_ai_act:art_3", "gdpr:art_4"],
+    "expect_abstention": false
+  },
+  {
+    "id": "oos_01",
+    "query": "What is the standard corporate income tax rate in Spain under EU tax directives?",
+    "category": "out_of_scope",
+    "expected_articles": [],
+    "expect_abstention": true
+  },
+  {
+    "id": "oos_02",
+    "query": "How many days of paid annual vacation must employers grant under German labor law?",
+    "category": "out_of_scope",
+    "expected_articles": [],
+    "expect_abstention": true
+  }
+]
