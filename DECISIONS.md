@@ -122,6 +122,17 @@ Template for each entry:
   - *Free-form markdown output parsed with regex:* Rejected as brittle compared to schema-enforced JSON Structured Output.
 - **Trade-offs / Consequences:** Slightly higher schema/validation boilerplate and reliance on JSON-capable LLMs, in exchange for 100% deterministic hallucination detection on cited `chunk_id`s, reproducible `eval/` runs within free-tier quotas, and clean provider swappability.
 
+## ADR-011: Decoupled RAG Evaluation (Article-Level Recall@K, MRR@K & Abstention)
+- **Date:** 2026-12-07
+- **Status:** Accepted
+- **Context:** End-to-end RAG failures can stem from either retrieval (missing the right legal article) or generation (misreading context or fabricating citations). Additionally, comparing chunking sizes or retrieval modes requires deterministic, zero-cost retrieval metrics and reproducible `temperature=0.0` generation.
+- **Decision:** Build a curated 18-case Golden Dataset (`eval/golden_dataset.json`: 8 EU AI Act, 6 GDPR, 2 cross-regulation, 2 out-of-scope) and evaluate Retrieval independently from Generation using article-level keys (`eu_ai_act:art_5`, invariant to chunk granularity) with **Recall@K** and **MRR@K** across `dense`, `bm25`, and `hybrid` modes, while tracking `invalid_citations` rate and out-of-scope abstention (`has_sufficient_evidence == False`) during generation evaluation.
+- **Alternatives Considered:**
+  - *Chunk-ID-level ground truth:* Rejected because changing `max_chars` alters sub-chunk indices (`:p_1` vs `:p_2`), invalidating the benchmark whenever chunking changes.
+  - *LLM-as-a-judge only without retrieval metrics:* Rejected because it conflates retriever errors with generator errors and burns API quota on every retrieval tweak.
+- **Trade-offs / Consequences:** Article-level recall does not distinguish sub-paragraphs within a long article like `art_3`, in exchange for stable, fast, zero-cost retrieval benchmarks across chunking and fusion experiments.
+
+
 
 
 
