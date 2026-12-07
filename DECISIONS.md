@@ -108,6 +108,21 @@ Template for each entry:
   - *Weighted min-max score normalization (`alpha * dense + (1 - alpha) * bm25`):* Rejected because query-dependent BM25 outliers distort normalized scores and require fragile hyperparameter tuning.
 - **Trade-offs / Consequences:** RRF discards score-magnitude gaps between rank #1 and rank #2, in exchange for scale-invariant, parameter-free consensus boosting across dense and lexical retrievers.
 
+## ADR-010: Defense-in-Depth Legal Generation (Structured Output, XML Delimiters & Citation Guardrails)
+- **Date:** 2026-12-07
+- **Status:** Accepted
+- **Context:** LLMs are probabilistic and may still cite non-existent or unretrieved articles from pretraining memory or follow injected instructions despite strict system prompts. Additionally, Gemini free-tier daily rate limits are tight on standard Flash models (`20 RPD`), whereas Flash Lite models allow `500 RPD` / `15 RPM`.
+- **Decision:** Implement **Defense in Depth** in `src/generation/`:
+  1. Wrap retrieved chunks and user input in XML delimiters (`<context><excerpt chunk_id="...">`, `<question>`) to isolate untrusted data from `SYSTEM_PROMPT`.
+  2. Enforce native Pydantic Structured Output (`CitedAnswer` with `citations` and `has_sufficient_evidence`) at `temperature=0.0`.
+  3. Run deterministic post-LLM verification (`validate_citations`) in Python to catch 100% of hallucinated `chunk_id`s before trusting or displaying an answer.
+  4. Configure the Gemini model via `.env` (`GEMINI_MODEL`, defaulting to a high-RPD Flash Lite model) behind a `GeneratorProtocol` interface so Ollama or another provider can be swapped without changing pipeline logic.
+- **Alternatives Considered:**
+  - *Prompt-only instructions without code validation:* Rejected because probabilistic instructions cannot guarantee 0% fabricated citations in a legal domain.
+  - *Free-form markdown output parsed with regex:* Rejected as brittle compared to schema-enforced JSON Structured Output.
+- **Trade-offs / Consequences:** Slightly higher schema/validation boilerplate and reliance on JSON-capable LLMs, in exchange for 100% deterministic hallucination detection on cited `chunk_id`s, reproducible `eval/` runs within free-tier quotas, and clean provider swappability.
+
+
 
 
 
