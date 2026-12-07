@@ -1,7 +1,7 @@
 services:
   qdrant:
     image: qdrant/qdrant:latest
-    container_name: eu-ai-rgpd-qdrant
+    container_name: eu-ai-gdpr-qdrant
     ports:
       - "6333:6333"
       - "6334:6334"

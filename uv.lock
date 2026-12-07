@@ -369,7 +369,7 @@ wheels = [
 ]
 
 [[package]]
-name = "eu-ai-rgpd-rag"
+name = "eu-ai-gdpr-rag"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

@@ -174,7 +174,7 @@ def main() -> None:
     """CLI entrypoint for running retrieval (and optional generation) benchmarks."""
     load_dotenv()
 
-    parser = argparse.ArgumentParser(description="Evaluate EU AI-RGPD RAG on the Golden Dataset.")
+    parser = argparse.ArgumentParser(description="Evaluate EU AI-GDPR RAG on the Golden Dataset.")
     parser.add_argument("--dataset", type=Path, default=DEFAULT_GOLDEN_DATASET_PATH)
     parser.add_argument("--chunks", type=Path, default=DEFAULT_OUTPUT_PATH)
     parser.add_argument("--qdrant-url", type=str, default=os.getenv("QDRANT_URL"))

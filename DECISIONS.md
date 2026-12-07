@@ -1,6 +1,6 @@
 # Architecture Decision Records (DECISIONS.md)
 
-This log documents the key technical decisions, trade-offs, and rejected alternatives behind the **EU AI-RGPD RAG** system.
+This log documents the key technical decisions, trade-offs, and rejected alternatives behind the **EU AI-GDPR RAG** system.
 
 <!--
 Template for each entry:

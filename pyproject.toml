@@ -1,5 +1,5 @@
 [project]
-name = "eu-ai-rgpd-rag"
+name = "eu-ai-gdpr-rag"
 version = "0.1.0"
 description = "Zero-framework RAG system over the EU AI Act (2024/1689) and GDPR (2016/679) built from scratch in Python."
 readme = "README.md"
